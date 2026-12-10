@@ -1,0 +1,9 @@
+# Python 虚拟环境（文件太多，绝对不要放进 Git）
+venv/
+
+# 敏感配置（存放 Gemini API Key，绝对不要上传！）
+.env
+
+# Python 自动生成的缓存文件
+__pycache__/
+*.pyc
