@@ -16,7 +16,8 @@ except ImportError:
 
 BASE_DIR = Path(__file__).resolve().parent
 PRODUCTS_FILE = BASE_DIR / "nesh_products.txt"
-client = genai.Client()
+api_key = os.environ.get("NESH_API_KEY") or os.environ.get("GEMINI_API_KEY")
+client = genai.Client(api_key=api_key)
 
 
 def load_product_data():
