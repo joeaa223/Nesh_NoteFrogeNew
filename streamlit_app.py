@@ -342,6 +342,12 @@ with left_col:
             options=["日常化分享", "商业化宣传", "宣传优惠活动"],
             horizontal=True,
         )
+        use_my_tone = False
+        if content_style == "日常化分享":
+            use_my_tone = st.checkbox(
+                "使用自然马来西亚口吻（不过度当地化/方言化）",
+                value=True,
+            )
         promo_detail = ""
         if content_style == "宣传优惠活动":
             promo_detail = st.text_input(
@@ -376,12 +382,15 @@ with left_col:
                     【Nesh 产品资料】：
                     {product_info}
                     """
-                    res = client.models.generate_content(
-                        model="gemini-3.5-flash-lite",
-                        contents=topic_prompt,
-                    )
-                    topics_list = [line.strip() for line in res.text.splitlines() if line.strip()]
-                    st.session_state["suggested_topics"] = topics_list[:5]
+                    try:
+                        res = client.models.generate_content(
+                            model="gemini-3.5-flash-lite",
+                            contents=topic_prompt,
+                        )
+                        topics_list = [line.strip() for line in res.text.splitlines() if line.strip()]
+                        st.session_state["suggested_topics"] = topics_list[:5]
+                    except Exception as exc:
+                        st.error(f"调用 Gemini 推荐主题失败：{exc}")
 
         topic = ""
         if st.session_state["suggested_topics"]:
@@ -429,6 +438,18 @@ with left_col:
                     if (content_style == "宣传优惠活动" and promo_detail.strip())
                     else ""
                 )
+                tone_instruction = ""
+                if content_style == "日常化分享":
+                    if use_my_tone:
+                        tone_instruction = (
+                            "【语言口吻（轻度马来西亚华人日常感）】：请用自然、亲切的马来西亚华人日常中文口吻来写。"
+                            "可以自然使用大马生活常见词（例如：屋主、排屋、Condo、水喉、冲凉、煲汤、RM、老实讲、蛮省心的），"
+                            "但【绝对不要过度当地化或口音过重】：严禁频繁使用“walao、lah、leh、lor、meh、liao、shiok、geng”等重口音尾音或 Manglish 俚语，保持句子干净流畅、自然好读。"
+                        )
+                    else:
+                        tone_instruction = (
+                            "【语言口吻】：使用通用、自然的标准中文口吻来写，不需要刻意加入地区口音。"
+                        )
 
                 system_prompt = f"""
                 你是一位做了好几年 Nesh 净水顾问的真实销售，平时会在小红书分享日常工作和真实生活体验。
@@ -436,6 +457,7 @@ with left_col:
 
                 【本次内容风格定位（核心要求）】：
                 {selected_style_rule}
+                {tone_instruction}
 
                 【平台安全与合规红线（绝对不能违反）】：
                 1. 严禁站外导流：绝对不能出现电话、微信号、WhatsApp、二维码，也绝对禁止出现“V信”、“绿泡泡”、“+我”、“PM发价”、“私信领报价单”、“看主页简介”等谐音或诱导私下交易的词。
@@ -470,21 +492,24 @@ with left_col:
                     if include_long_life
                     else "本次文案不要提及“滤芯 7-9 年不用换”这个信息。"
                 )
-                response = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
-                    config=types.GenerateContentConfig(
-                        system_instruction=system_prompt,
-                    ),
-                    contents=(
-                        f"本次销售重点推广的产品是：【{products_str}】。\n"
-                        f"内容风格定位：【{content_style}】。\n"
-                        f"{promo_instruction}\n"
-                        f"如果选中了多个产品，请自然地把它们结合起来写（比如对比适合什么户型，或者全屋+厨下怎么搭配）。\n"
-                        f"{long_life_instruction}\n"
-                        f"请围绕这个主题写一篇小红书笔记：{topic}"
-                    ),
-                )
-                st.session_state["generated_note"] = response.text
+                try:
+                    response = client.models.generate_content(
+                        model="gemini-3.5-flash-lite",
+                        config=types.GenerateContentConfig(
+                            system_instruction=system_prompt,
+                        ),
+                        contents=(
+                            f"本次销售重点推广的产品是：【{products_str}】。\n"
+                            f"内容风格定位：【{content_style}】。\n"
+                            f"{promo_instruction}\n"
+                            f"如果选中了多个产品，请自然地把它们结合起来写（比如对比适合什么户型，或者全屋+厨下怎么搭配）。\n"
+                            f"{long_life_instruction}\n"
+                            f"请围绕这个主题写一篇小红书笔记：{topic}"
+                        ),
+                    )
+                    st.session_state["generated_note"] = response.text
+                except Exception as exc:
+                    st.error(f"调用 Gemini 生成笔记失败：{exc}")
 
 with right_col:
     st.markdown('<span class="blob-badge blob-badge-lake">PREVIEW</span>', unsafe_allow_html=True)
