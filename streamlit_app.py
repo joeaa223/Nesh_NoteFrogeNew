@@ -1,7 +1,9 @@
+import json
 import os
 from pathlib import Path
 
 import streamlit as st
+import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 
@@ -520,7 +522,53 @@ with right_col:
             unsafe_allow_html=True,
         )
         st.write("")
-        col_dl, col_clear = st.columns([1, 1])
+        col_copy, col_dl, col_clear = st.columns([1, 1, 1])
+        with col_copy:
+            safe_note_json = json.dumps(st.session_state["generated_note"])
+            components.html(
+                f"""
+                <style>
+                body {{ margin: 0; padding: 0; background: transparent; }}
+                .copy-btn {{
+                    width: 100%;
+                    background-color: #faf6f1;
+                    color: #5c4033;
+                    border: 1px solid rgba(92, 64, 51, 0.20);
+                    border-radius: 999px;
+                    padding: 10px 18px;
+                    font-size: 14px;
+                    font-weight: 500;
+                    font-family: 'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif;
+                    cursor: pointer;
+                    transition: background-color 300ms ease-out, border-color 300ms ease-out;
+                }}
+                .copy-btn:hover {{
+                    background-color: rgba(139, 157, 119, 0.14);
+                    border-color: #8b9d77;
+                }}
+                </style>
+                <button class="copy-btn" id="copyBtn" onclick="copyNote()">复制文案</button>
+                <script>
+                const noteText = {safe_note_json};
+                async function copyNote() {{
+                    const btn = document.getElementById("copyBtn");
+                    try {{
+                        await navigator.clipboard.writeText(noteText);
+                    }} catch (err) {{
+                        const ta = document.createElement("textarea");
+                        ta.value = noteText;
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand("copy");
+                        document.body.removeChild(ta);
+                    }}
+                    btn.textContent = "已复制！";
+                    setTimeout(() => {{ btn.textContent = "复制文案"; }}, 1500);
+                }}
+                </script>
+                """,
+                height=46,
+            )
         with col_dl:
             st.download_button(
                 label="下载为 TXT 草稿",
